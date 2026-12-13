@@ -32,19 +32,6 @@ existing npm and Bun projects.
   [#34 tarball-peer-manifest-version](https://github.com/mwolson/aube/pull/34)
   (`2.11.3+mwolson.1`).
 
-- [`npm-lock-new-entry-install-script`](npm-lock-new-entry-install-script)
-  (observed with aube `2.8.2`, still present with aube `2.8.4`): new
-  `package-lock.json` entries written by `aube add` lack `hasInstallScript`, so a
-  later `npm ci` silently skips install scripts such as msw's postinstall.
-  [#1846 npm-install-script](https://github.com/aubepkg/aube/pull/1846)
-  copies the abbreviated packument's flag, but with the default
-  `minimumReleaseAge` aube fetches the full packument, which has `scripts`
-  instead. Fixed in fork `2.8.2+mwolson.1`.
-  Upstream discussion:
-  [#1887 default-settings-install-script](https://github.com/aubepkg/aube/discussions/1887)
-  (follow-up to
-  [#1824 npm-lock-new-entry-install-script](https://github.com/aubepkg/aube/discussions/1824))
-
 - [`npm-lock-symlinked-workspace-member`](npm-lock-symlinked-workspace-member)
   (observed with aube `2.8.3`, partly fixed in aube `2.8.4`): npm writes entries
   outside `node_modules` that it never installs: an extraneous entry for a member
@@ -60,162 +47,13 @@ existing npm and Bun projects.
   (`2.8.3+mwolson.4`). Upstream discussion:
   [#1877 npm-lock-symlinked-workspace-member](https://github.com/aubepkg/aube/discussions/1877)
 
-- [`bun-lock-npm-bundled-optional-meta`](bun-lock-npm-bundled-optional-meta)
-  (observed with aube `2.8.4` and main `3c226195`, not with released 2.8.3): a
-  registry package that bundles an optional dependency gets
-  `{ "__aube_npm_bundled_optional": ... }` in its `bun.lock` metadata slot,
-  which Bun never writes and drops on its next install. Fork fix in
-  [#7 npm-lock-new-entry-metadata](https://github.com/mwolson/aube/pull/7).
-  Upstream discussion:
-  [#1889 bun-lock-npm-bundled-optional-meta](https://github.com/aubepkg/aube/discussions/1889)
-  (follow-up to
-  [#1821 npm-lock-peer-entries](https://github.com/aubepkg/aube/discussions/1821))
-
-- [`pnpm-lock-peer-cycle-shape`](pnpm-lock-peer-cycle-shape) (observed with
-  aube `2.8.2`, partly fixed in aube `2.8.4`): an unrelated add contextualized a
-  cyclic peer provider that pnpm 11.10.0 and 12.14.0 keep bare, changing its
-  suffix hash;
-  [#1859 peer-cycle-bare](https://github.com/aubepkg/aube/pull/1859)
-  fixes that. The provider fixture still fails: aube `2.8.4` collapses a retained optional-peer provider context,
-  losing `provider-consumer@1.0.0(provider-peer@2.0.0)`.
-  Follow-up for [#1823 pnpm-lock-peer-suffix-shape](https://github.com/aubepkg/aube/discussions/1823).
-  Fixed in fork `2.8.2+mwolson.1`.
-
-- [`tarball-transitive-local-dep`](tarball-transitive-local-dep) (observed
-  with aube `2.8.2`, partly fixed in aube `2.8.4`): a local tarball's absolute
-  `file:` child failed fresh resolution (`cannot be resolved without the parent
-  package source root`) even with `block-exotic-subdeps=false`; pnpm 12.14.0, npm
-  11.6.2 and Bun 1.4.3 accept it.
-  [#1852 tarball-absolute-children](https://github.com/aubepkg/aube/pull/1852)
-  fixes the fresh install, but a clean `aube install --frozen-lockfile` from the
-  lockfile aube just wrote still leaves `host` without its `child` link
-  (`Cannot find module 'child'`). Fixed in fork `2.8.2+mwolson.2`.
-  Upstream discussion:
-  [#1888 tarball-frozen-file-child](https://github.com/aubepkg/aube/discussions/1888)
-  (follow-up to
-  [#1830 tarball-transitive-local-dep](https://github.com/aubepkg/aube/discussions/1830))
-
-- [`npm-lock-frozen-member-drift`](npm-lock-frozen-member-drift) (observed with
-  `aube 2.8.4 linux-x64 (2026-10-27)`): `aube install --frozen-lockfile` accepts
-  an npm lockfile that `npm ci` 11.6.2 rejects with `Missing: c@1.0.0 from lock
-  file`, when a workspace member's `name` changes while its folder stays and when
-  a dependency-free member joins a project that uses `npm-shrinkwrap.json`.
-  Fork fix in
-  [#23 npm-lock-new-workspace-member](https://github.com/mwolson/aube/pull/23).
-  Upstream discussion:
-  [#1890 npm-lock-frozen-member-drift](https://github.com/aubepkg/aube/discussions/1890)
-
-- [`pnpm-peer-rules-parent-selectors`](pnpm-peer-rules-parent-selectors)
-  (observed with aube `2.8.4+mwolson.1` and `2.10.0`): with
-  `strictPeerDependencies: true`, aube rejects installs that pnpm 12.14.0
-  accepts. The case runs three scenarios. A prerelease that falls inside the
-  declared peer range (`react@19.0.0-rc.1` for `^19.0.0`) is reported as unmet,
-  while pnpm's resolver retries a prerelease as its base release. A
-  `peerDependencyRules.allowedVersions` key of the form `parent@range>peer`
-  (`use-sync-external-store@1>react`) is ignored. And in a workspace-shaped
-  fixture, `use-sync-external-store>react: "*"` does not admit a prerelease
-  react. That fixture also has `ws@7>utf-8-validate: "6"` for a provided
-  optional peer that is out of range: pnpm rejects the install without that
-  rule, and upstream `2.10.0` never reports provided optional peers, so only the
-  fork (which reports them as pnpm does) needed the rule. Fresh and
-  `--frozen-lockfile` installs both fail.
-  Upstream discussion:
-  [#1936 pnpm-peer-rules-parent-selectors](https://github.com/aubepkg/aube/discussions/1936).
-  Fork fix in
-  [#27 pnpm-peer-rules-parent-selectors](https://github.com/mwolson/aube/pull/27)
-  (`2.8.4+mwolson.2`; `2.10.0+mwolson.1` follows pnpm's two-stage check).
-
-- [`pnpm-patch-trailing-whitespace-context`](pnpm-patch-trailing-whitespace-context)
-  (observed with aube `2.8.4+mwolson.1` and `2.10.0`): a patch whose context
-  line lost the trailing space the package file has fails with `error applying
-  hunk #1`. pnpm 12.14.0 compares patch lines with trailing whitespace trimmed
-  (which is also how an LF patch applies to a CRLF file) and applies it. Seen in
-  the wild after an editor stripped trailing whitespace from a committed
-  `app-builder-lib` patch.
-  Upstream discussion:
-  [#1937 pnpm-patch-trailing-whitespace-context](https://github.com/aubepkg/aube/discussions/1937).
-  Fork fix in
-  [#28 pnpm-patch-trailing-whitespace-context](https://github.com/mwolson/aube/pull/28)
-  (`2.8.4+mwolson.2`).
-
-- [`pnpm-lock-optional-peer-suffix-drop`](pnpm-lock-optional-peer-suffix-drop)
-  (observed with aube `2.10.0`; `2.9.0`, `2.8.5` and fork `2.8.4+mwolson.2`
-  pass): an unrelated `aube add is-number@7.0.0` drops an optional peer binding
-  that the lockfile already had. The fixture has `fdir@6.5.0(picomatch@4.0.4)`
-  with `picomatch` kept only as an optional-only provider, the state pnpm
-  12.14.0 leaves after `pnpm remove picomatch`. pnpm keeps the provider and the
-  suffix on a later unrelated add; aube `2.10.0` removes both. pnpm still
-  accepts the rewritten lockfile, so the cost is lockfile churn: about 1,830
-  lines in one real monorepo. Introduced by upstream #1920
-  unused-optional-peers (`16f0f0ac`).
-  Upstream discussion:
-  [#1938 pnpm-lock-optional-peer-suffix-drop](https://github.com/aubepkg/aube/discussions/1938).
-  Fork fix in
-  [#30 pnpm-lock-optional-peer-suffix-drop](https://github.com/mwolson/aube/pull/30)
-  (`2.10.0+mwolson.1`).
-
-- [`pnpm-lock-settings-config-mismatch`](pnpm-lock-settings-config-mismatch)
-  (observed with aube `2.10.0` and `2.10.0+mwolson.1`): aube leaves
-  configuration-derived settings out of a fresh `pnpm-lock.yaml`
-  (`injectWorkspacePackages`, `addMissingPeerTypes`, `dedupePeers`, a
-  nondefault `peersSuffixMaxLength`, and the four keys behind
-  `lockfile.includeResolutionSettings`), and keeps a stale value after the
-  configuration changes. pnpm 12.14.0 then rejects the lockfile on a frozen
-  install with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`. The fork writes
-  `dedupePeers` and `peersSuffixMaxLength` correctly; the others fail there
-  too.
-  Upstream discussion:
-  [#1946 pnpm-lock-settings-config-mismatch](https://github.com/aubepkg/aube/discussions/1946).
-
-- [`exec-path-command`](exec-path-command) (observed with aube `2.10.0` and
-  `2.10.0+mwolson.1`): `aube exec node -p process.version` and
-  `aube exec ls package.json` fail with `binary not found`, because `aube exec`
-  only runs binaries from `node_modules/.bin`. pnpm 12.14.0 and 11.10.0 run any
-  command on PATH with `.bin` prepended, including the `--`, `-r` and
-  `--filter` forms.
-  Upstream discussion:
-  [#1947 exec-path-command](https://github.com/aubepkg/aube/discussions/1947).
-
-- [`gvs-concurrent-link-race`](gvs-concurrent-link-race) (observed with aube
-  `2.10.0` and `2.10.0+mwolson.1`): separate projects installing at the same
-  moment against one global virtual store can fail with
-  `node_modules/is-number: File exists (os error 17)` while creating the
-  store's hidden-hoist links. A bounded stress case: it usually fails within
-  30 to 45 rounds of eleven concurrent installs on Linux, and a run without a
-  failure does not prove the race is gone.
-  Upstream discussion:
-  [#1948 gvs-concurrent-link-race](https://github.com/aubepkg/aube/discussions/1948).
-
 - [`workspace-peer-provider-unwired`](workspace-peer-provider-unwired)
-  (observed with aube `2.10.0` and `2.10.0+mwolson.1`): on a fresh resolve, a
-  registry package whose required peer is provided by a `workspace:` dependency
-  gets no peer edge. With `strictPeerDependencies: true` the install fails with
-  `missing required peer react`; with it off the install succeeds, but the
-  package cannot resolve its peer at runtime. pnpm 12.14.0 wires the peer to
-  the workspace project (`use-sync-external-store@1.2.0(react@packages+react)`
-  with `react: link:packages/react`). Both lockfile names are affected, and a
-  lockfile aube wrote keeps the missing edge on later installs. Starting from
-  pnpm's lockfile, which records that edge, `aube add` in the app fails with
-  `no version of react matches range link+...`, and `aube update` drops the
-  edge.
+  (observed with aube `2.10.0` and `2.10.0+mwolson.1`, partly fixed in `2.11.3`
+  via [#1954 workspace-peer-provider](https://github.com/aubepkg/aube/pull/1954)):
+  upstream `2.11.3` fixes fresh resolve, reading pnpm's `link:` edge, and
+  `aube add`, while `aube update` still drops the workspace peer edge.
   Upstream discussion:
   [#1945 workspace-peer-provider-unwired](https://github.com/aubepkg/aube/discussions/1945).
-
-- [`remove-workspace-member-dep`](remove-workspace-member-dep) (observed with
-  aube `2.10.0` and `2.10.0+mwolson.1`, also present in `2.6.1`):
-  `aube remove <pkg>` run inside a workspace member fails with
-  `no version of lib matches range workspace:*` when that member also has a
-  `workspace:` dependency. No peers are involved. `package.json` is already
-  edited when the command fails, so the manifest and `pnpm-lock.yaml` disagree
-  afterwards. Without the `workspace:` dependency the removal succeeds but
-  leaves a single-project `aube-lock.yaml` inside the member, next to the
-  shared root lockfile. Run at the workspace root, the removal re-resolves
-  every member, so a member's `ms: ^2.0.0` locked at 2.0.0 moves to 2.1.3.
-  pnpm 12.14.0 does none of these. Upstream discussion:
-  [#1944 remove-workspace-member-dep](https://github.com/aubepkg/aube/discussions/1944).
-  Fork fix in
-  [#32 remove-workspace-member-dep](https://github.com/mwolson/aube/pull/32)
-  (`2.10.0+mwolson.2`).
 
 ## Intentional
 
@@ -250,6 +88,112 @@ migration notes; the repro still exits non-zero while the difference holds.
   Closed PR (not merged): https://github.com/jdx/aube/pull/1241
 
 ## Fixed
+
+- [`npm-lock-new-entry-install-script`](npm-lock-new-entry-install-script)
+  (observed with aube `2.8.2` through `2.8.4`, fixed in aube `2.10.0` / verified
+  in `2.11.3` `b3373ae8`): new `package-lock.json` entries written by `aube add`
+  lacked `hasInstallScript` under default `minimumReleaseAge`.
+  Upstream discussion:
+  [#1887 default-settings-install-script](https://github.com/aubepkg/aube/discussions/1887)
+  Upstream fix:
+  [#1894 full-packument-install-hooks](https://github.com/aubepkg/aube/pull/1894)
+
+- [`bun-lock-npm-bundled-optional-meta`](bun-lock-npm-bundled-optional-meta)
+  (observed with aube `2.8.4`, fixed in aube `2.10.0` / verified in `2.11.3`
+  `b3373ae8`): `bun.lock` received internal `__aube_npm_bundled_optional`
+  metadata for registry packages bundling optional dependencies.
+  Upstream discussion:
+  [#1889 bun-lock-npm-bundled-optional-meta](https://github.com/aubepkg/aube/discussions/1889)
+  Upstream fix:
+  [#1893 bun-internal-metadata](https://github.com/aubepkg/aube/pull/1893)
+
+- [`pnpm-lock-peer-cycle-shape`](pnpm-lock-peer-cycle-shape) (observed with
+  aube `2.8.2` through `2.8.4`, verified fixed in aube `2.11.3` `b3373ae8`):
+  cyclic peer provider and retained optional-peer provider context shape now
+  match pnpm.
+  Upstream discussion:
+  [#1823 pnpm-lock-peer-suffix-shape](https://github.com/aubepkg/aube/discussions/1823)
+  Upstream fix:
+  [#1859 peer-cycle-bare](https://github.com/aubepkg/aube/pull/1859)
+
+- [`tarball-transitive-local-dep`](tarball-transitive-local-dep) (observed with
+  aube `2.8.2` through `2.8.4`, fixed in aube `2.10.0` / verified in `2.11.3`
+  `b3373ae8`): clean frozen installs from aube's lockfile now keep a tarball's
+  transitive `file:` child link.
+  Upstream discussion:
+  [#1888 tarball-frozen-file-child](https://github.com/aubepkg/aube/discussions/1888)
+  Upstream fix:
+  [#1896 tarball-file-child](https://github.com/aubepkg/aube/pull/1896)
+
+- [`npm-lock-frozen-member-drift`](npm-lock-frozen-member-drift) (observed with
+  aube `2.8.4`, fixed in aube `2.10.0` / verified in `2.11.3` `b3373ae8`):
+  frozen installs now reject renamed npm workspace members and added
+  dependency-free members in `npm-shrinkwrap.json`, matching `npm ci`.
+  Upstream discussion:
+  [#1890 npm-lock-frozen-member-drift](https://github.com/aubepkg/aube/discussions/1890)
+  Upstream fix:
+  [#1895 npm-workspace-drift](https://github.com/aubepkg/aube/pull/1895)
+
+- [`pnpm-peer-rules-parent-selectors`](pnpm-peer-rules-parent-selectors)
+  (observed with aube `2.8.4+mwolson.1` and `2.10.0`, verified fixed in aube
+  `2.11.3` `b3373ae8`): `strictPeerDependencies: true` now handles prerelease
+  peers and `parent@range>peer` `allowedVersions` selectors.
+  Upstream discussion:
+  [#1936 pnpm-peer-rules-parent-selectors](https://github.com/aubepkg/aube/discussions/1936)
+  Upstream fix:
+  [#1940 strict-peer-prerelease](https://github.com/aubepkg/aube/pull/1940)
+
+- [`pnpm-patch-trailing-whitespace-context`](pnpm-patch-trailing-whitespace-context)
+  (observed with aube `2.8.4+mwolson.1` and `2.10.0`, verified fixed in aube
+  `2.11.3` `b3373ae8`): patches whose context lines differ only in trailing
+  whitespace now apply cleanly.
+  Upstream discussion:
+  [#1937 pnpm-patch-trailing-whitespace-context](https://github.com/aubepkg/aube/discussions/1937)
+  Upstream fix:
+  [#1939 patch-trailing-whitespace](https://github.com/aubepkg/aube/pull/1939)
+
+- [`pnpm-lock-optional-peer-suffix-drop`](pnpm-lock-optional-peer-suffix-drop)
+  (observed with aube `2.10.0`, verified fixed in aube `2.11.3` `b3373ae8`): an
+  unrelated `aube add` now preserves locked optional peer bindings.
+  Upstream discussion:
+  [#1938 pnpm-lock-optional-peer-suffix-drop](https://github.com/aubepkg/aube/discussions/1938)
+  Upstream fix:
+  [#1941 optional-peer-bindings](https://github.com/aubepkg/aube/pull/1941)
+
+- [`pnpm-lock-settings-config-mismatch`](pnpm-lock-settings-config-mismatch)
+  (observed with aube `2.10.0`, verified fixed in aube `2.11.3` `b3373ae8`):
+  fresh and rewritten `pnpm-lock.yaml` files now write configuration-derived
+  settings so pnpm frozen installs accept them.
+  Upstream discussion:
+  [#1946 pnpm-lock-settings-config-mismatch](https://github.com/aubepkg/aube/discussions/1946)
+  Upstream fix:
+  [#1953 pnpm-settings-from-config](https://github.com/aubepkg/aube/pull/1953)
+
+- [`exec-path-command`](exec-path-command) (observed with aube `2.10.0`,
+  verified fixed in aube `2.11.3` `b3373ae8`): `aube exec` now falls back to
+  commands on `PATH` (including `--workspace-root exec pwd`).
+  Upstream discussion:
+  [#1947 exec-path-command](https://github.com/aubepkg/aube/discussions/1947)
+  Upstream fix:
+  [#1950 exec-path-fallback](https://github.com/aubepkg/aube/pull/1950)
+
+- [`gvs-concurrent-link-race`](gvs-concurrent-link-race) (observed with aube
+  `2.10.0`, verified fixed in aube `2.11.3` `b3373ae8`): concurrent installs
+  against a shared global virtual store no longer race on hidden-hoist links.
+  Upstream discussion:
+  [#1948 gvs-concurrent-link-race](https://github.com/aubepkg/aube/discussions/1948)
+  Upstream fixes:
+  [#1949 hidden-hoist-race](https://github.com/aubepkg/aube/pull/1949),
+  [#2050 gvs-hidden-hoist-isolation](https://github.com/aubepkg/aube/pull/2050)
+
+- [`remove-workspace-member-dep`](remove-workspace-member-dep) (observed with
+  aube `2.6.1` through `2.10.0`, verified fixed in aube `2.11.3` `b3373ae8`):
+  `aube remove` in a shared-lockfile workspace now updates the root lockfile
+  cleanly without failing on `workspace:` dependencies.
+  Upstream discussion:
+  [#1944 remove-workspace-member-dep](https://github.com/aubepkg/aube/discussions/1944)
+  Upstream fix:
+  [#1952 shared-lockfile-workspace-removals](https://github.com/aubepkg/aube/pull/1952)
 
 - [`file-dep-peer-link-dangling`](file-dep-peer-link-dangling) (observed with aube `2.7.0`
   through `2.8.2`, fixed in aube `2.8.4`): when a registry package's peer was
