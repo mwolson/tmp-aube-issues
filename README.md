@@ -5,6 +5,26 @@ existing npm and Bun projects.
 
 ## Open
 
+- [`list-json-dep-paths`](list-json-dep-paths) (observed with aube
+  `2.10.0+mwolson.2` and upstream `2.11.3` / `b3373ae8`): `aube list --prod
+  --json --depth Infinity` omits `"path"` and `"from"` on direct and transitive
+  dependency entries, leaks peer suffixes into transitive `"version"`, and stops
+  at workspace member links. `electron-builder`'s `PnpmNodeModulesCollector`
+  relies on each node's `path` in isolated installs and silently drops every
+  transitive production dependency (for example `debug@4.4.0` -> `ms@2.1.3`).
+  pnpm 12.14.0 emits `"from"`, `"version"`, and an absolute `"path"` on every
+  dependency and recurses into workspace member dependencies. Fixed in fork
+  `2.11.3+mwolson.1`.
+
+- [`strict-peer-tarball-version`](strict-peer-tarball-version) (observed with
+  upstream `2.11.3` / `b3373ae8`): with `strictPeerDependencies: true`, both
+  fresh and `--frozen-lockfile` installs reject a required peer satisfied by a
+  local `file:` tarball (such as `react@file:./react-18.3.1-custom.1.tgz`
+  against `^16.8.0 || ^17.0.0 || ^18.0.0`), because `detect_unmet_peers` only
+  reads `LockedPackage.version` for `Directory`, `Link`, and `Portal` sources
+  and compares the raw `file:...tgz` path against the semver range. pnpm 12.14.0
+  passes both fresh and frozen installs. Fixed in fork `2.11.3+mwolson.1`.
+
 - [`npm-lock-new-entry-install-script`](npm-lock-new-entry-install-script)
   (observed with aube `2.8.2`, still present with aube `2.8.4`): new
   `package-lock.json` entries written by `aube add` lack `hasInstallScript`, so a
